@@ -139,12 +139,13 @@ main.center{justify-content:center}
 const CFG = {
   guidePin: '0',                       // 嚮導密碼
   photos: [                               // 克眼 3 個拍攝點：廁所、石板步道牌、榕樹旁灌溉蓋；每點給 2 個透鏡
-    {q:'照片 1：這裡牆上寫著，這是什麼廁所？', a:['通用','通用廁所','unisex','unisextoilet','無性別','無性別廁所'], test:v=>norm(v).includes('通用')},
-    {q:'照片 2：附近的牌子說，這是什麼步道？', a:['石板','石板步道','石板路','flagstone','flagstonewalkway']},
-    {q:'照片 3：低頭找找，地上的藍色圓蓋子寫著幾吋？', a:['10','10吋','十','十吋','10"','10英吋']},
+    {q:'這裡牆上寫著，這是什麼廁所？', a:['通用','通用廁所','unisex','unisextoilet','無性別','無性別廁所'], test:v=>norm(v).includes('通用')},
+    {q:'附近的牌子說，這是什麼步道？', a:['石板','石板步道','石板路','flagstone','flagstonewalkway']},
+    {q:'低頭找找，地上的藍色圓蓋子寫著幾吋？', a:['10','10吋','十','十吋','10"','10英吋']},
   ],
   lensArrows: ['↑3','←2','↓6','→4','↑3','←1'],   // 視角1:↑3←2 視角2:↓6→4 視角3:↑3←1
-  lensShow: [2,0,1],                         // 克眼頁故意照 視角3、1、2 的順序顯示，她要自己照編號排
+  lensShow: [2,0,1],                         // 克眼頁打亂順序顯示透鏡組，每組只附照片特寫；順序藏在照片卡的時間 22:14 廁所 → 22:31 步道 → 23:05 榕樹
+  lensGrid: [1,2,0],                         // 找透鏡頁的縮圖順序（也打亂，不給號碼）
   eocEnd: {q:'到了嗎？往底下看，垂下來的東西是什麼顏色？', a:['藍','藍色','blue'], test:v=>norm(v).includes('藍')},
   goblinWest: {a:'高跟鞋'},   // 螺絲雕塑往西 40 步的紅色高跟鞋（判斷寫在 FORMS.gw1）
   gpsStart: '黃色螺絲雕塑',                          // 正南 70 步到柵欄
@@ -207,15 +208,15 @@ FORMS.crown=v=>{if(anyOf(v,['金冠','王冠','皇冠','冠','皇冠','crown','g
 SCR.king=()=>({boss:['kingicon','史萊姆王',100],html:`${banner('史萊姆王已經甦醒！','purple')}<div class="mid" style="height:200px;align-items:flex-end">${I('king',210,'','bounce')}</div>${say('牠把寶藏吞下去了。<br>跟嚮導拿那罐史萊姆，把肚子裡的東西挖出來。','c')}${ask('ninja','史萊姆王肚子裡的是？')}`});
 FORMS.ninja=v=>{if(anyOf(v,['忍者','小忍者','ninja'])){setBoss(0);setTimeout(()=>reward('史萊姆王被打敗了！',['bag','ninja'],'掉落：寶藏袋 #1<br>跟嚮導拿寶藏袋 #1。',()=>go('lens')),700);return true}};
 
-SCR.lens=()=>({html:`<div class="row">${I('demoneye',54)}<div class="banner gold" style="font-size:36px;text-align:left">惡魔眼的視角</div></div>${say('嚮導給你 3 張照片。找到每張照片是從哪裡拍的，站到那裡、點那一格回答問題，每個地點能拿到 2 個透鏡。')}
-<div class="grid3">${CFG.photos.map((p,i)=>S.lenses.includes(i)?`<button class="slot got" data-a="lens" data-i="${i}">${I('lens',22)}${I('lens',22)}<span>✓</span></button>`:`<button class="slot" data-a="lens" data-i="${i}">${i+1}</button>`).join('')}</div>
+SCR.lens=()=>({html:`<div class="row">${I('demoneye',54)}<div class="banner gold" style="font-size:36px;text-align:left">惡魔眼的視角</div></div>${say('嚮導給你 3 張照片。找到每張照片是從哪裡拍的，站到那裡、點那張照片回答問題，每個地點能拿到 2 個透鏡。')}
+<div class="grid3">${CFG.lensGrid.map(i=>`<button class="slot${S.lenses.includes(i)?' got':''}" data-a="lens" data-i="${i}" style="height:auto;padding:4px;position:relative"><img src="assets/eoc_t${i+1}.jpg" alt="照片" style="width:100%;display:block;border-radius:2px;${S.lenses.includes(i)?'opacity:.45':''}">${S.lenses.includes(i)?`<span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:2px">${I('lens',22)}${I('lens',22)}</span>`:''}</button>`).join('')}</div>
 <div class="say c dim">透鏡 ${S.lenses.length*2} / 6</div>`});
-function lensAsk(i){if(S.lenses.includes(i)){toast(`照片 ${i+1} 的透鏡已經拿到了。`);return}
- modal(ask('ph','　'+CFG.photos[i].q,'輸入答案'),[{t:'取消',cls:'dark'}]);FORMS.ph=v=>{if(anyOf(v,CFG.photos[i].a)||(CFG.photos[i].test&&CFG.photos[i].test(v))){closeModal();S.lenses.push(i);save();render();toast(`${I('lens',22)}${I('lens',22)} 獲得 2 個透鏡`);
+function lensAsk(i){if(S.lenses.includes(i)){toast(`這個地點的透鏡已經拿到了。`);return}
+ modal(`<div class="mid"><img src="assets/eoc_t${i+1}.jpg" alt="照片" style="width:60%;border:3px solid #0f1638;border-radius:4px"></div>`+ask('ph','　'+CFG.photos[i].q,'輸入答案'),[{t:'取消',cls:'dark'}]);FORMS.ph=v=>{if(anyOf(v,CFG.photos[i].a)||(CFG.photos[i].test&&CFG.photos[i].test(v))){closeModal();S.lenses.push(i);save();render();toast(`${I('lens',22)}${I('lens',22)} 獲得 2 個透鏡`);
   if(S.lenses.length===CFG.photos.length)setTimeout(()=>modal(`<div class="say c">6 個透鏡</div><div class="mid">${I('lens',30).repeat(6)}</div><div class="say c">↓</div><div class="mid">${I('sus',72)}</div><div class="say c gold">可疑眼球</div>`,[{t:'使用',cls:'gold',f:()=>go('awake')}]),900);return true}};
  setTimeout(()=>{const x=$('#f_ph');x&&x.focus()},100)}
 SCR.awake=()=>({boss:['eocicon','克蘇魯之眼',100],html:`${banner('克蘇魯之眼已經甦醒！','purple')}<div class="mid">${I('eoc',110,'','float')}</div>${say('牠一直盯著一張視力表。<br>跟嚮導拿視力表，走到牠在看的地方。','c')}
-<div class="row" style="justify-content:center;flex-wrap:wrap;gap:10px">${CFG.lensShow.map(g=>`<div class="panel" style="padding:6px 8px;gap:2px;align-items:center"><div class="row" style="gap:4px">${[0,1].map(k=>`<div class="slot got" style="height:56px;width:50px;font-size:12px">${I('lens',14)}<span style="font-size:24px">${CFG.lensArrows[2*g+k]}</span></div>`).join('')}</div><div class="small c">視角 ${g+1}</div></div>`).join('')}</div>${ask('end',CFG.eocEnd.q)}`});
+<div class="row" style="justify-content:center;flex-wrap:wrap;gap:10px">${CFG.lensShow.map(g=>`<div class="panel" style="padding:6px 8px;gap:2px;align-items:center"><div class="row" style="gap:4px">${[0,1].map(k=>`<div class="slot got" style="height:56px;width:50px;font-size:12px">${I('lens',14)}<span style="font-size:24px">${CFG.lensArrows[2*g+k]}</span></div>`).join('')}</div><img src="assets/eoc_d${g+1}.jpg" alt="特寫" style="width:96px;height:96px;object-fit:cover;border:2px solid #0f1638;border-radius:3px;margin-top:4px"></div>`).join('')}</div>${ask('end',CFG.eocEnd.q)}`});
 FORMS.end=v=>{if(anyOf(v,CFG.eocEnd.a)||(CFG.eocEnd.test&&CFG.eocEnd.test(v))){go('mouth');return true}};
 SCR.mouth=()=>({boss:['eoc2icon','克蘇魯之眼',45],html:`${banner('眼睛裂開，變成了嘴！','red')}<div class="mid">${I('eocmouth',280,'border:3px solid #0f1638')}</div>${ask('teeth','給牠最後一擊！','輸入答案','攻擊')}`});
 FORMS.teeth=v=>{if(perm(v,'3142')){setBoss(0);setTimeout(()=>go('eocdead'),700);return true}};
@@ -270,24 +271,27 @@ SCR.skel=()=>({boss:['skelicon','骷髏王',100-(S.skel.l+S.skel.r)*30],html:`${
 ${S.skel.l?say('左手：已擊倒 ✓','green'):ask('lh','左手的密碼','4 位數','攻擊')}${S.skel.r?say('右手：已擊倒 ✓','green'):bonePanel()}`,mount(){if(!S.skel.r)drawBones()}});
 FORMS.lh=v=>{if(norm(v)==='6315'){S.skel.l=1;save();handDrop('左手');return true}};
 const DSEG={0:'abcdef',1:'bc',2:'abdeg',3:'abcdg',4:'bcfg',5:'acdfg',6:'acdefg',7:'abc',8:'abcdefg',9:'abcdfg'};
-const BONE0=()=>[[...'abcdef'],[...'acdefg'],[...'bc'],[...'abcdg']];
+const BONE0=()=>[[...'abcdfg'],[...'abdeg'],[...'abdeg'],['h','v'],[...'abcdfg'],[...'abdeg'],[...'acdefg'],[...'abcdg'],[...'abcdef']];
+const BKIND='dddoddddd';
 let bones=BONE0(),picked=null,moved=false;
-function bonePanel(){return `<div class="panel"><div class="say">右手：骨頭算式</div><div class="say dim" style="font-size:24px">只移動一根骨頭，讓等式成立。<br>點一根骨頭拿起來，再點空位放下。</div><svg id="bones" viewBox="0 0 330 120" style="width:100%;background:#0b1028;border:3px solid #0f1638;border-radius:4px;touch-action:manipulation"></svg><div class="row"><div class="msg red" id="m_bone" style="flex:1"></div><button class="btn dark" data-a="boneReset">重來</button></div></div>`}
+function bonePanel(){return `<div class="panel"><div class="say">右手：骨頭算式</div><div class="say dim" style="font-size:24px">只移動一根骨頭，讓等式成立。<br>點一根骨頭拿起來，再點空位放下。</div><svg id="bones" viewBox="0 0 452 116" style="width:100%;background:#0b1028;border:3px solid #0f1638;border-radius:4px;touch-action:manipulation"></svg><div class="row"><div class="msg red" id="m_bone" style="flex:1"></div><button class="btn dark" data-a="boneReset">重來</button></div></div>`}
 function segRect(ox,oy,s){const L=30,T=8;const P={a:[0,0,L,0],b:[L,0,L,L],c:[L,L,L,2*L],d:[0,2*L,L,2*L],e:[0,L,0,2*L],f:[0,0,0,L],g:[0,L,L,L]}[s];const [x1,y1,x2,y2]=P.map((v,i)=>v+(i%2?oy:ox));
  return x1===x2?{x:x1-T/2,y:y1+4,w:T,h:y2-y1-8,v:1}:{x:x1+4,y:y1-T/2,w:x2-x1-8,h:T,v:0}}
 function boneSVG(r,cls,attrs){const T=8;const k=[];if(r.v){k.push([r.x+T*.15,r.y],[r.x+T*.85,r.y],[r.x+T*.15,r.y+r.h],[r.x+T*.85,r.y+r.h])}else{k.push([r.x,r.y+T*.15],[r.x,r.y+T*.85],[r.x+r.w,r.y+T*.15],[r.x+r.w,r.y+T*.85])}
  return `<g class="${cls}" ${attrs||''}><rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="3"/>${k.map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="4.2"/>`).join('')}</g>`}
-function drawBones(){const svg=$('#bones');if(!svg)return;const OX=[14,92,196,252],OY=26;let h=`<style>.bn rect,.bn circle{fill:#e8dcc0;stroke:#6b5a3a;stroke-width:1.5}.bn.sel rect,.bn.sel circle{fill:#ffd75a;stroke:#fff}.bn.fix rect,.bn.fix circle{fill:#b8ab8e}.slot0 rect{fill:rgba(255,255,255,.04);stroke:rgba(255,255,255,.22);stroke-dasharray:3 3}.slot0 circle{display:none}</style>`;
- bones.forEach((segs,d)=>{for(const s of 'abcdefg'){const r=segRect(OX[d],OY,s);const on=segs.includes(s);const sel=picked&&picked[0]===d&&picked[1]===s;
-   h+=on?boneSVG(r,'bn'+(sel?' sel':''),`data-b="${d}${s}" style="cursor:pointer"`):boneSVG({x:r.x+1,y:r.y+1,w:r.w-2,h:r.h-2,v:r.v},'slot0',`data-e="${d}${s}" style="cursor:pointer"`)}});
- h+=boneSVG({x:54,y:51,w:24,h:8,v:0},'bn fix')+boneSVG({x:62,y:43,w:8,h:24,v:1},'bn fix');
- h+=boneSVG({x:150,y:44,w:28,h:8,v:0},'bn fix')+boneSVG({x:150,y:58,w:28,h:8,v:0},'bn fix');
+function boneX(d){return 10+d*44+(d>=6?44:0)}
+function opRect(ox,OY,k){return k==='h'?{x:ox+1,y:OY+26,w:28,h:8,v:0}:{x:ox+11,y:OY+16,w:8,h:28,v:1}}
+function drawBones(){const svg=$('#bones');if(!svg)return;const OY=26;let h=`<style>.bn rect,.bn circle{fill:#e8dcc0;stroke:#6b5a3a;stroke-width:1.5}.bn.sel rect,.bn.sel circle{fill:#ffd75a;stroke:#fff}.bn.fix rect,.bn.fix circle{fill:#b8ab8e}.slot0 rect{fill:rgba(255,255,255,.04);stroke:rgba(255,255,255,.22);stroke-dasharray:3 3}.slot0 circle{display:none}</style>`;
+ bones.forEach((segs,d)=>{const ox=boneX(d);const keys=BKIND[d]==='o'?'hv':'abcdefg';for(const k of keys){const r=BKIND[d]==='o'?opRect(ox,OY,k):segRect(ox,OY,k);const on=segs.includes(k);const sel=picked&&picked[0]===d&&picked[1]===k;
+   h+=on?boneSVG(r,'bn'+(sel?' sel':''),`data-b="${d}${k}" style="cursor:pointer"`):boneSVG({x:r.x+1,y:r.y+1,w:r.w-2,h:r.h-2,v:r.v},'slot0',`data-e="${d}${k}" style="cursor:pointer"`)}});
+ const ex=10+6*44;h+=boneSVG({x:ex+1,y:OY+19,w:28,h:8,v:0},'bn fix')+boneSVG({x:ex+1,y:OY+33,w:28,h:8,v:0},'bn fix');
  svg.innerHTML=h;
- svg.querySelectorAll('[data-b]').forEach(g=>g.addEventListener('click',()=>{if(moved)return;const d=+g.dataset.b[0],s=g.dataset.b[1];picked=(picked&&picked[0]===d&&picked[1]===s)?null:[d,s];drawBones()}));
- svg.querySelectorAll('[data-e]').forEach(g=>g.addEventListener('click',()=>{if(moved||!picked)return;const d=+g.dataset.e[0],s=g.dataset.e[1];bones[picked[0]]=bones[picked[0]].filter(x=>x!==picked[1]);bones[d].push(s);picked=null;moved=true;drawBones();checkBones()}))}
-function checkBones(){const ds=bones.map(b=>{const k=Object.keys(DSEG).find(n=>[...DSEG[n]].sort().join('')===[...b].sort().join(''));return k===undefined?null:+k});
- if(!ds.includes(null)&&ds[0]+ds[1]===ds[2]*10+ds[3]){setTimeout(()=>{S.skel.r=1;save();handDrop('右手')},500)}
- else{$('#m_bone').textContent=ds.includes(null)?'那不是數字。按「重來」。':'等式不成立。按「重來」。'}}
+ svg.querySelectorAll('[data-b]').forEach(g=>g.addEventListener('click',()=>{if(moved)return;const d=+g.dataset.b[0],k=g.dataset.b[1];picked=(picked&&picked[0]===d&&picked[1]===k)?null:[d,k];drawBones()}));
+ svg.querySelectorAll('[data-e]').forEach(g=>g.addEventListener('click',()=>{if(moved||!picked)return;const d=+g.dataset.e[0],k=g.dataset.e[1];bones[picked[0]]=bones[picked[0]].filter(x=>x!==picked[1]);bones[d].push(k);picked=null;moved=true;drawBones();checkBones()}))}
+function checkBones(){const sym=bones.map((b,d)=>{const key=[...b].sort().join('');if(BKIND[d]==='o')return key==='hv'?'+':key==='h'?'-':null;const k=Object.keys(DSEG).find(n=>[...DSEG[n]].sort().join('')===key);return k===undefined?null:k});
+ const ok=!sym.includes(null)&&(()=>{const A=+sym.slice(0,3).join(''),B=+sym.slice(4,6).join(''),C=+sym.slice(6,9).join('');return (sym[3]==='+'?A+B:A-B)===C})();
+ if(ok){setTimeout(()=>{S.skel.r=1;save();handDrop('右手')},500)}
+ else{$('#m_bone').textContent=sym.includes(null)?'那不是數字或符號。按「重來」。':'等式不成立。按「重來」。'}}
 function handDrop(h){modal(`<div class="banner green">${h}被打倒了！</div><div class="mid">${I('skelhand',56)}</div>${say(`掉落：骷髏王${h}袋<br>跟嚮導拿${h}袋。`,'c')}`,[{t:'好',f:()=>{if(S.skel.l&&S.skel.r){go('head')}else render()}}])}
 
 SCR.head=()=>({boss:['skelicon','骷髏王',40],html:`${banner('兩隻手都被打倒了！','green')}<div class="mid" style="height:210px">${I('skelhead',150,'','spin')}</div>${say('骷髏王的頭一直在轉……','c dim')}${ask('key','金鑰匙被交給了誰保管？')}`});
