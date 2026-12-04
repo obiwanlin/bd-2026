@@ -135,29 +135,27 @@ main.center{justify-content:center}
   <div id="toast" class="panel"></div>
 </div>
 <script>
-/* ============ 勘查後要改的地方都在這裡 ============ */
+/* ============ 現場題目設定（12/4 勘查定案） ============ */
 const CFG = {
-  guidePin: '0',                       // 嚮導密碼：改成你自己的 4 位數
-  photos: [                               // 克眼 6 個拍攝點的檢查問題（勘查後填）
-    {q:'照片 1：（勘查後填檢查問題）　示範答案：1', a:['1']},
-    {q:'照片 2：（勘查後填檢查問題）　示範答案：2', a:['2']},
-    {q:'照片 3：（勘查後填檢查問題）　示範答案：3', a:['3']},
-    {q:'照片 4：（勘查後填檢查問題）　示範答案：4', a:['4']},
-    {q:'照片 5：（勘查後填檢查問題）　示範答案：5', a:['5']},
-    {q:'照片 6：（勘查後填檢查問題）　示範答案：6', a:['6']},
+  guidePin: '0',                       // 嚮導密碼
+  photos: [                               // 克眼 3 個拍攝點：廁所、石板步道牌、榕樹旁灌溉蓋；每點給 2 個透鏡
+    {q:'照片 1：這裡牆上寫著，這是什麼廁所？', a:['通用','通用廁所','unisex','unisextoilet','無性別','無性別廁所'], test:v=>norm(v).includes('通用')},
+    {q:'照片 2：附近的牌子說，這是什麼步道？', a:['石板','石板步道','石板路','flagstone','flagstonewalkway']},
+    {q:'照片 3：低頭找找，地上的藍色圓蓋子寫著幾吋？', a:['10','10吋','十','十吋','10"','10英吋']},
   ],
-  lensArrows: ['↑3','←2','↓6','→4','↑3','←1'],
-  eocEnd: {q:'到了嗎？那裡有什麼？（勘查後填）　示範答案：長椅', a:['長椅']},
-  goblinWest: {options:['垃圾桶','路燈','雕塑','飲水機'], a:'路燈'},   // 往西 20 步有什麼（勘查後填）
-  gpsStart: '○○',                          // GPS 起點（勘查後填）
-  larvaText: '幼蟲在第七根欄杆下',            // 頻譜裡的字（勘查後換）
-  spawn: {q:'出生點的告示牌上寫著什麼？（勘查後填）　示範答案：內惟埤', a:['內惟埤']},
+  lensArrows: ['↑3','←2','↓6','→4','↑3','←1'],   // 視角1:↑3←2 視角2:↓6→4 視角3:↑3←1
+  lensShow: [2,0,1],                         // 克眼頁故意照 視角3、1、2 的順序顯示，她要自己照編號排
+  eocEnd: {q:'到了嗎？往底下看，垂下來的東西是什麼顏色？', a:['藍','藍色','blue'], test:v=>norm(v).includes('藍')},
+  goblinWest: {a:'高跟鞋'},   // 螺絲雕塑往西 40 步的紅色高跟鞋（判斷寫在 FORMS.gw1）
+  gpsStart: '黃色螺絲雕塑',                          // 正南 70 步到柵欄
+  larvaText: '過河後第一棵樹後面',            // 頻譜裡的字
+  spawn: {q:'出生點的告示牌上，有一種「床」是這裡禁止的。是哪一種？', a:['吊床','hammock']},
 };
 /* ================================================= */
 
 const STEPS=['intro','ready','slime','king','lens','awake','mouth','eocdead','goblin','gps','chest','truth','choose','bocdead','jungle','queen','rest','oldman','skel','head','skeldead','hell','forge','nights','wof','hard','spawn','ending'];
 const LABEL={intro:'序章',ready:'序章・等史萊姆雨',slime:'史萊姆雨',king:'史萊姆王',lens:'克眼・收集透鏡',awake:'克眼・視力表',mouth:'克眼・牙齒',eocdead:'克眼打倒・等哥布林',goblin:'哥布林入侵',gps:'GPS 導航',chest:'地下金箱・等飛眼怪',truth:'克腦・飛眼怪',choose:'克腦・選真身',bocdead:'克腦打倒・等叢林',jungle:'叢林・收音機',queen:'蜂王・字盤',rest:'休息・等地牢',oldman:'骷髏王・老人',skel:'骷髏王・兩隻手',head:'骷髏王・頭',skeldead:'骷髏王打倒・等地獄',hell:'地獄・獄石',forge:'獄火熔爐・等合成',nights:'永夜刃・等犧牲',wof:'血肉牆',hard:'困難模式',spawn:'回到出生點',ending:'重生點'};
-const TRIG=[['史萊姆雨','slime'],['哥布林入侵','goblin'],['地下金箱','chest'],['飛眼怪','truth'],['進入叢林','jungle'],['進入地牢','oldman'],['進入地獄','hell'],['合成永夜刃','nights'],['嚮導之死','wof'],['顯示電路圖','circuit']];
+const TRIG=[['史萊姆雨','slime'],['哥布林入侵','goblin'],['地下金箱','chest'],['飛眼怪','truth'],['進入叢林','jungle'],['進入地牢','oldman'],['進入地獄','hell'],['合成永夜刃','nights'],['嚮導之死','wof'],['顯示電路圖','circuit'],['顯示蜂巢字盤','honey']];
 const BG={day:'linear-gradient(180deg,#3a63c9 0%,#6f9ae8 55%,#9bc3f2 82%,#5d9a3a 82%,#4a7d2c 100%)',night:'linear-gradient(180deg,#05060f 0%,#11152b 60%,#1c2140 100%)',crimson:'linear-gradient(180deg,#14040a 0%,#2e0a16 55%,#4a1222 100%)',jungle:'linear-gradient(180deg,#0a1a10 0%,#16361c 55%,#24502a 100%)',dungeon:'repeating-linear-gradient(0deg,rgba(0,0,0,.25) 0 2px,transparent 2px 28px),repeating-linear-gradient(90deg,rgba(0,0,0,.18) 0 2px,transparent 2px 56px),linear-gradient(180deg,#0d1430,#1b2552)',hell:'linear-gradient(180deg,#1a0306 0%,#3a0a10 60%,#6a1a12 100%)',hard:'linear-gradient(180deg,#120624 0%,#2a1050 50%,#3d1a6a 100%)',dawn:'linear-gradient(180deg,#1b2a6a 0%,#6a5aa8 45%,#f0a070 85%,#ffd59a 100%)'};
 const AREA={intro:['地表','day'],ready:['地表','day'],slime:['地表','day'],king:['地表','day'],lens:['地表・夜晚','night'],awake:['地表・夜晚','night'],mouth:['地表・夜晚','night'],eocdead:['地表・夜晚','night'],goblin:['地表','day'],gps:['地表','day'],chest:['地下','night'],truth:['猩紅之地','crimson'],choose:['猩紅之地','crimson'],bocdead:['猩紅之地','crimson'],jungle:['叢林','jungle'],queen:['叢林','jungle'],rest:['叢林','jungle'],oldman:['地牢','dungeon'],skel:['地牢','dungeon'],head:['地牢','dungeon'],skeldead:['地牢','dungeon'],hell:['地獄','hell'],forge:['地獄','hell'],nights:['地獄','hell'],wof:['地獄','hell'],hard:['困難模式','hard'],spawn:['出生點','dawn'],ending:['出生點','dawn']};
 
@@ -209,16 +207,16 @@ FORMS.crown=v=>{if(anyOf(v,['金冠','王冠','皇冠','冠','皇冠','crown','g
 SCR.king=()=>({boss:['kingicon','史萊姆王',100],html:`${banner('史萊姆王已經甦醒！','purple')}<div class="mid" style="height:200px;align-items:flex-end">${I('king',210,'','bounce')}</div>${say('牠把寶藏吞下去了。<br>跟嚮導拿那罐史萊姆，把肚子裡的東西挖出來。','c')}${ask('ninja','史萊姆王肚子裡的是？')}`});
 FORMS.ninja=v=>{if(anyOf(v,['忍者','小忍者','ninja'])){setBoss(0);setTimeout(()=>reward('史萊姆王被打敗了！',['bag','ninja'],'掉落：寶藏袋 #1<br>跟嚮導拿寶藏袋 #1。',()=>go('lens')),700);return true}};
 
-SCR.lens=()=>({html:`<div class="row">${I('demoneye',54)}<div class="banner gold" style="font-size:36px;text-align:left">惡魔眼的視角</div></div>${say('嚮導給你 6 張照片。找到每張照片是從哪裡拍的，站到那裡、點那一格回答問題，就能拿到一個透鏡。')}
-<div class="grid3">${CFG.photos.map((p,i)=>S.lenses.includes(i)?`<button class="slot got" data-a="lens" data-i="${i}">${I('lens',22)}<span>${CFG.lensArrows[i]}</span></button>`:`<button class="slot" data-a="lens" data-i="${i}">${i+1}</button>`).join('')}</div>
-<div class="say c dim">透鏡 ${S.lenses.length} / 6</div>`});
-function lensAsk(i){if(S.lenses.includes(i)){toast(`照片 ${i+1}：${CFG.lensArrows[i]}`);return}
- modal(ask('ph','　'+CFG.photos[i].q,'輸入答案'),[{t:'取消',cls:'dark'}]);FORMS.ph=v=>{if(anyOf(v,CFG.photos[i].a)){closeModal();S.lenses.push(i);save();render();toast(`${I('lens',22)} 獲得透鏡 ${CFG.lensArrows[i]}`);
-  if(S.lenses.length===6)setTimeout(()=>modal(`<div class="say c">6 個透鏡</div><div class="mid">${I('lens',30).repeat(6)}</div><div class="say c">↓</div><div class="mid">${I('sus',72)}</div><div class="say c gold">可疑眼球</div>`,[{t:'使用',cls:'gold',f:()=>go('awake')}]),900);return true}};
+SCR.lens=()=>({html:`<div class="row">${I('demoneye',54)}<div class="banner gold" style="font-size:36px;text-align:left">惡魔眼的視角</div></div>${say('嚮導給你 3 張照片。找到每張照片是從哪裡拍的，站到那裡、點那一格回答問題，每個地點能拿到 2 個透鏡。')}
+<div class="grid3">${CFG.photos.map((p,i)=>S.lenses.includes(i)?`<button class="slot got" data-a="lens" data-i="${i}">${I('lens',22)}${I('lens',22)}<span>✓</span></button>`:`<button class="slot" data-a="lens" data-i="${i}">${i+1}</button>`).join('')}</div>
+<div class="say c dim">透鏡 ${S.lenses.length*2} / 6</div>`});
+function lensAsk(i){if(S.lenses.includes(i)){toast(`照片 ${i+1} 的透鏡已經拿到了。`);return}
+ modal(ask('ph','　'+CFG.photos[i].q,'輸入答案'),[{t:'取消',cls:'dark'}]);FORMS.ph=v=>{if(anyOf(v,CFG.photos[i].a)||(CFG.photos[i].test&&CFG.photos[i].test(v))){closeModal();S.lenses.push(i);save();render();toast(`${I('lens',22)}${I('lens',22)} 獲得 2 個透鏡`);
+  if(S.lenses.length===CFG.photos.length)setTimeout(()=>modal(`<div class="say c">6 個透鏡</div><div class="mid">${I('lens',30).repeat(6)}</div><div class="say c">↓</div><div class="mid">${I('sus',72)}</div><div class="say c gold">可疑眼球</div>`,[{t:'使用',cls:'gold',f:()=>go('awake')}]),900);return true}};
  setTimeout(()=>{const x=$('#f_ph');x&&x.focus()},100)}
 SCR.awake=()=>({boss:['eocicon','克蘇魯之眼',100],html:`${banner('克蘇魯之眼已經甦醒！','purple')}<div class="mid">${I('eoc',110,'','float')}</div>${say('牠一直盯著一張視力表。<br>跟嚮導拿視力表，走到牠在看的地方。','c')}
-<div class="row" style="justify-content:center;flex-wrap:wrap;gap:6px">${CFG.lensArrows.map((a,i)=>`<div class="slot got" style="height:56px;width:50px;font-size:12px">${I('lens',14)}<span style="font-size:24px">${a}</span></div>`).join('')}</div>${ask('end',CFG.eocEnd.q)}`});
-FORMS.end=v=>{if(anyOf(v,CFG.eocEnd.a)){go('mouth');return true}};
+<div class="row" style="justify-content:center;flex-wrap:wrap;gap:10px">${CFG.lensShow.map(g=>`<div class="panel" style="padding:6px 8px;gap:2px;align-items:center"><div class="row" style="gap:4px">${[0,1].map(k=>`<div class="slot got" style="height:56px;width:50px;font-size:12px">${I('lens',14)}<span style="font-size:24px">${CFG.lensArrows[2*g+k]}</span></div>`).join('')}</div><div class="small c">視角 ${g+1}</div></div>`).join('')}</div>${ask('end',CFG.eocEnd.q)}`});
+FORMS.end=v=>{if(anyOf(v,CFG.eocEnd.a)||(CFG.eocEnd.test&&CFG.eocEnd.test(v))){go('mouth');return true}};
 SCR.mouth=()=>({boss:['eoc2icon','克蘇魯之眼',45],html:`${banner('眼睛裂開，變成了嘴！','red')}<div class="mid">${I('eocmouth',280,'border:3px solid #0f1638')}</div>${ask('teeth','給牠最後一擊！','輸入答案','攻擊')}`});
 FORMS.teeth=v=>{if(perm(v,'3142')){setBoss(0);setTimeout(()=>go('eocdead'),700);return true}};
 SCR.eocdead=()=>({center:1,html:`${banner('克蘇魯之眼被打倒了！','green')}<div class="mid">${I('bag',72,'','float')}</div><div class="panel c"><div class="say">掉落：寶藏袋 #2</div></div>${say('跟嚮導拿寶藏袋 #2。','c')}${wait()}`});
@@ -226,14 +224,15 @@ SCR.eocdead=()=>({center:1,html:`${banner('克蘇魯之眼被打倒了！','gree
 SCR.goblin=()=>{const W=S.wave;const waves=[['peon','第一波・哥布林苦工'],['standard','第二波・哥布林旗手'],['thief','第三波・哥布林小偷']];
  let cur='';
  if(W===0)cur=`<div class="row">${I('peon',30)}<div class="say">哥布林苦工衝過來了！</div></div>${ask('gw0','打敗哥布林軍隊後，被綁住的那位會賣你哪個合成站？')}`;
- if(W===1)cur=`<div class="panel"><div class="row">${I('standard',36)}<div class="say" style="flex:1">哥布林旗手從西邊來了！用羅盤找出西方，往西走 20 步，看看牠躲在哪。</div></div><div class="grid3" style="grid-template-columns:repeat(2,minmax(0,1fr))">${CFG.goblinWest.options.map(o=>`<button class="btn" data-a="west" data-v="${o}">${o}</button>`).join('')}</div><div class="msg red" id="m_west"></div></div>`;
+ if(W===1)cur=`<div class="row">${I('standard',36)}<div class="say" style="flex:1">哥布林旗手從西邊來了！用羅盤找出西方，往西走 40 步，牠躲在一件作品裡。</div></div>${ask('gw1','那件作品叫什麼名字？')}`;
  if(W===2)cur=`<form class="panel" data-form="gw2"><div class="row">${I('thief',36)}<div class="say" style="flex:1">3 隻哥布林小偷混進了隊伍，就在嚮導身上。找出牠們身上的數字！</div></div><div class="row">${[1,2,3].map(n=>`<input class="inp" id="t${n}" inputmode="numeric" maxlength="2" style="text-align:center" aria-label="小偷 ${n}">`).join('')}<button class="btn">擊退</button></div><div class="msg red" id="m_gw2"></div></form>`;
- return {html:`${banner('哥布林軍隊正在逼近！','orange')}<div class="panel" style="gap:8px"><div class="row say" style="justify-content:space-between"><span>入侵進度</span><span class="gold" id="gtime">10:00</span></div><div class="bar" style="height:20px;background:#10173a"><i style="width:${Math.round(W/3*100)}%;background:#c8642a"></i></div><div class="msg red" id="gover"></div></div>
+ return {html:`${banner('哥布林軍隊正在逼近！','orange')}<div class="panel" style="gap:8px"><div class="row say" style="justify-content:space-between"><span>入侵進度</span><span class="gold" id="gtime">05:00</span></div><div class="bar" style="height:20px;background:#10173a"><i style="width:${Math.round(W/3*100)}%;background:#c8642a"></i></div><div class="msg red" id="gover"></div></div>
  <div style="display:flex;flex-direction:column;gap:6px">${waves.map((w,i)=>`<div class="row say ${i<W?'green':i===W?'gold':'dim'}" style="font-size:24px">${I(w[0],26)}<span>${w[1]}${i<W?'　✓':''}</span></div>`).join('')}</div>${cur}`,
- mount(){const tick=()=>{const el=$('#gtime');if(!el)return;const sec=Math.floor((Date.now()-S.goblinStart)/1000);const left=600-sec;
+ mount(){const tick=()=>{const el=$('#gtime');if(!el)return;const sec=Math.floor((Date.now()-S.goblinStart)/1000);const left=300-sec;
    if(left>=0){el.textContent=`${String(Math.floor(left/60)).padStart(2,'0')}:${String(left%60).padStart(2,'0')}`}else{el.textContent='00:00';const m=Math.ceil(-left/60);$('#gover').textContent=`超時 ${m} 分鐘：哥布林小偷偷走了 ${m} 銀，交給嚮導。`}};
    tick();timers.push(setInterval(tick,1000))}}};
 FORMS.gw0=v=>{if(norm(v).includes('工匠')||anyOf(v,["tinkerersworkshop","tinker'sworkshop"])){S.wave=1;save();render();return true}};
+FORMS.gw1=v=>{const n=norm(v);if(n.includes('高跟')||n.includes('highheel')){S.wave=2;save();render();return true}return '那裡沒有旗手。'};
 FORMS.gw2=()=>{const vals=[1,2,3].map(n=>norm($('#t'+n).value)).sort().join(',');if(vals==='2,4,9'){S.wave=3;save();modal(`<div class="banner green">入侵被擊退了！</div><div class="mid">${I('tinker',48)}</div>${say('被綁住的哥布林工匠得救了。','c')}`,[{t:'繼續',f:()=>go('gps')}]);return true}return '小偷還在。'};
 function thiefGame(){const F=$('#field');if(!F)return;let caught=0;const W=F.clientWidth;
  const spawn=()=>{if(!document.body.contains(F)||caught>=3)return;const thief=Math.random()<.38;const ltr=Math.random()<.5;const sz=thief?46:42;const y=8+Math.random()*(230-sz-40);
@@ -245,7 +244,7 @@ function thiefGame(){const F=$('#field');if(!F)return;let caught=0;const W=F.cli
    else{$('#m_thief').textContent='那是苦工……小偷跑得比較快。'}})};
  spawn();timers.push(setInterval(spawn,850))}
 SCR.gps=()=>({html:`${banner('哥布林工匠得救了！','green')}<div class="mid" style="align-items:flex-end">${I('tinker',54)}${I('compass',40)}${I('depth',40)}${I('watch',40)}</div><div class="say c">↓</div><div class="mid">${I('gps',72,'','float')}</div>${say('工匠拿出一個深度計，把它和你的羅盤、金錶，組成了一台 GPS。','c')}
-<div class="panel" style="font-size:24px;line-height:1.5"><div class="gold">GPS</div><div>從${CFG.gpsStart}出發。</div><div>方向看金錶，距離看深度計。</div></div>${say('走到了，就讓嚮導看看。','c dim')}`});
+<div class="panel" style="font-size:24px;line-height:1.5"><div class="gold">GPS</div><div>從${CFG.gpsStart}出發。</div><div>羅盤、金錶、深度計，各告訴你一件事。</div></div>${say('走到了，就讓嚮導看看。','c dim')}`});
 SCR.chest=()=>({center:1,html:`${banner('你在地下找到一個金箱！','gold')}<div class="mid">${I('chest',96)}${I('mirror',72,'','float')}</div><div class="panel c"><div class="say gold">獲得：魔鏡</div><div class="say dim">凝視鏡子，就能回到家。</div></div>${say('魔鏡放在下面的工具列。','c dim')}${wait()}`,
  mount(){if(!S.mirrorToast){S.mirrorToast=1;save();setTimeout(()=>toast(`${I('mirror',24)} 獲得魔鏡`),500)}}});
 
@@ -260,7 +259,7 @@ SCR.bocdead=()=>({center:1,html:`${banner('克蘇魯之腦被打倒了！','gree
 
 SCR.jungle=()=>({html:`<div class="stars">${[...Array(5)].map((_,i)=>`<img src="assets/bee.png" class="bee" alt="" style="width:${20+i%3*6}px;left:${30+i*62}px;top:${60+(i*53)%160}px;animation-duration:${2+i%3}s">`).join('')}</div>
 <div class="banner" style="color:#8fe36a;margin-top:6px">叢林</div>
-${audio.on?`${say('嗡嗡嗡……<br>四周全是蜜蜂的聲音。','c')}<div style="flex:1"></div><div class="mid">${I('larva',56)}</div><button class="btn wide" data-a="larva">打破幼蟲</button>`:`${say('前面的草叢裡傳來奇怪的聲音。','c')}<div class="small c">（手機音量打開、關掉靜音）</div><div style="flex:1"></div><button class="btn wide gold" data-a="enterJungle">進入叢林</button>`}`});
+${audio.on?(S.larvaFound?`${say('你找到了幼蟲盒！<br>裡面的幼蟲正在發抖……','c')}<div style="flex:1"></div><div class="mid">${I('larva',56,'','float')}</div><button class="btn wide" data-a="larva">打破幼蟲</button>${say('打破之後，蜂王就會甦醒。','c dim')}`:`${say('嗡嗡嗡……<br>四周全是蜜蜂的聲音。','c')}<div style="flex:1"></div><div class="panel c"><div class="say gold">找到幼蟲盒了嗎？</div></div><button class="btn wide gold" data-a="larvaFound">找到了！</button>`):`${say('前面的草叢裡傳來奇怪的聲音。','c')}<div class="small c">（手機音量打開、關掉靜音）</div><div style="flex:1"></div><button class="btn wide gold" data-a="enterJungle">進入叢林</button>`}`});
 SCR.queen=()=>({boss:['qbicon','蜂王',70],html:`${banner('蜂王已經甦醒！','purple')}<div class="mid" style="height:170px">${I('qb',190,'','float')}</div>${say('幼蟲盒裡有一張蜂巢字盤。蜂王飛過的字，會告訴你她的寶藏在哪。','c')}${ask('honey','找到蜂王的寶藏了嗎？它的標籤上寫著什麼？')}`});
 FORMS.honey=v=>{const n=norm(v);if(anyOf(v,['瓶裝蜂蜜','蜂蜜','蜂蜜檸檬','檸檬蜂蜜','bottledhoney'])||(n.includes('蜂蜜')&&(n.includes('嚮導')||n.includes('檸檬')||n.includes('瓶')))){setBoss(0);S.honey=1;save();setTimeout(()=>reward('蜂王被打敗了！',['bag','honey'],'掉落：寶藏袋 #4<br>獲得增益：蜂蜜<br>跟嚮導拿寶藏袋 #4。',()=>go('rest')),700);return true}};
 SCR.rest=()=>({center:1,html:`${banner('休息一下','gold')}<div class="mid">${I('honey',60,'','float')}</div>${say('喝點蜂蜜，回復生命值。','c')}${wait('（休息完，跟著嚮導走）')}`});
@@ -323,9 +322,9 @@ function wofFire(){const w=S.wof;if(!w.lev)return;const [A,B,C,D,E,F,G]=w.sw;
  else{$('#wofmsg').textContent=`命中 ${n} 支。血肉牆前進了！付給嚮導 1 銀。`}}
 SCR.hard=()=>({center:1,html:`<div class="banner fade" style="color:#46ff8a">古老的光明與黑暗之靈已被釋放</div><div class="say c fade" style="animation-delay:1.2s">世界進入了困難模式。</div><div class="banner fade" style="color:#4f8fff;animation-delay:2.4s">嚮導已經抵達！</div><div class="mid fade" style="animation-delay:2.6s">${I('guide',60)}</div><div class="fade" style="animation-delay:3.4s">${guideSay('世界變難了。出發之前，先回家吧。')}</div>`});
 SCR.spawn=()=>({center:1,html:`<div class="mid">${I('mirror',80,'','float')}</div>${banner('凝視鏡子……','')}${say('一陣光把你帶回了這個世界開始的地方。','c')}${ask('spawn',CFG.spawn.q)}`});
-FORMS.spawn=v=>{if(anyOf(v,CFG.spawn.a)){go('ending');return true}};
+FORMS.spawn=v=>{if(anyOf(v,CFG.spawn.a)||norm(v).includes('吊床')){go('ending');return true}return '再看一次告示牌上的圖。'};
 SCR.ending=()=>({center:1,html:`<div class="stars" id="stars"></div>${banner('你回到了出生點','gold')}<div class="mid" style="padding:6px 0">${I('bed',130)}</div>
-${S.spawnSet?`<div class="banner purple fade">重生點已設定</div><div class="title fade" style="animation-delay:.8s">生日快樂！</div><div class="say c fade dim" style="animation-delay:1.6s">剩下的金幣，可以跟嚮導換願望券。</div>`:`${say('嚮導手上還有最後一張卡。','c')}<button class="btn wide gold" data-a="setspawn">設定重生點</button>`}`,
+${S.spawnSet?`<div class="banner purple fade">重生點已設定</div><div class="title fade" style="animation-delay:.8s">生日快樂！</div><div class="say c fade dim" style="animation-delay:1.6s">剩下的金幣，可以跟嚮導換願望券。</div>`:`${say('這裡不能睡吊床……<br>所以嚮導幫你準備了一張真正的床。','c')}<button class="btn wide gold" data-a="setspawn">設定重生點</button>`}`,
  mount(){if(S.spawnSet)starfall()}});
 function starfall(){const st=$('#stars');if(!st)return;st.innerHTML=[...Array(14)].map((_,i)=>`<img src="assets/star.png" class="fall" alt="" style="width:${14+i%3*6}px;left:${(i*29+7)%360}px;animation-duration:${3+i%4}s;animation-delay:${-(i*0.5)}s">`).join('')}
 
@@ -355,6 +354,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!
  if(a==='brain'){const k=el.dataset.v;if(k==='C'){setBoss(0);setTimeout(()=>go('bocdead'),700)}else{S.brainsGone.push(k);save();modal(`<div class="banner red">你被混亂了！</div>${say(`${k} 是幻象。<br>付給嚮導 1 金。`,'c')}`,[{t:'好',cls:'dark',f:render}])}}
  if(a==='enterJungle')audio.start().then(render);
  if(a==='larva'){go('queen')}
+ if(a==='larvaFound'){S.larvaFound=1;save();render()}
  if(a==='sock'){modal(ask('lever','這個座位是空的。要放什麼進去？','物品上的數字','放入'),[{t:'取消',cls:'dark'}]);FORMS.lever=v=>{if(norm(v)==='7319'){closeModal();S.wof.lev=1;save();render();toast(`${I('lever',24)} 放入拉桿 ×7`);return true}return '放不進去。'};setTimeout(()=>{const x=$('#f_lever');x&&x.focus()},100)}
  if(a==='sw'){const i=+el.dataset.i;S.wof.sw[i]^=1;save();render()}
  if(a==='fire')wofFire();
@@ -374,14 +374,16 @@ function guideMenu(){const i=idx(S.step);
  <div class="grid3" style="grid-template-columns:repeat(2,minmax(0,1fr))"><button class="btn dark" data-g="__back" ${i===0?'disabled':''}>退回上一步</button><button class="btn red" data-g="__next" ${i===STEPS.length-1?'disabled':''}>跳到下一步</button></div>
  <button class="btn dark wide" data-g="__reset" style="font-size:12px;min-height:36px">全部重來（測試用）</button>`,[{t:'關閉',cls:'dark'}]);
  $('#mbox').querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>{const g=b.dataset.g;
-  if(g==='circuit'){modal(`<div class="row"><div class="say gold" style="flex:1">隱藏電路</div><button class="btn dark" id="zOut" style="min-height:40px;padding:0 14px">－</button><button class="btn dark" id="zIn" style="min-height:40px;padding:0 14px">＋</button></div><div id="zv" style="position:relative;overflow:hidden;background:#fff;border-radius:4px;touch-action:none;aspect-ratio:900/1061;max-height:62vh;margin:0 auto;width:100%"><img id="zimg" src="assets/circuit.png" alt="血肉牆電路圖" style="position:absolute;left:0;top:0;width:100%;transform-origin:0 0;image-rendering:auto;user-select:none;-webkit-user-drag:none" draggable="false"></div><div class="small">兩指捏合或點兩下放大，放大後可以用手指拖著看。</div>`,[{t:'關閉',cls:'dark'}]);zoomer();return}
+  if(g==='circuit'){viewer('隱藏電路','assets/circuit.png','血肉牆電路圖',900,1061);return}
+  if(g==='honey'){viewer('蜂巢字盤','assets/honeycomb.png','蜂巢字盤',900,820);return}
   if(g==='__reset'){modal(say('真的要全部重來嗎？進度會清空。','c'),[{t:'全部重來',cls:'red',f:()=>{S=FRESH();truthSel=[null,null,null,null];save();render()}},{t:'取消',cls:'dark'}]);return}
   closeModal();
   if(g==='__back'){prepStep(STEPS[i-1]);go(STEPS[i-1]);return}
   if(g==='__next'){prepStep(STEPS[i+1]);go(STEPS[i+1]);return}
   prepStep(g);go(g)})}
-function prepStep(s){if(s==='goblin'){S.goblinStart=Date.now();S.wave=0}if(s==='wof'){S.sacSeen=0}if(s==='skel'){S.skel={l:0,r:0};bones=BONE0();picked=null;moved=false}if(s==='lens'&&S.lenses.length===6){}if(s==='truth')truthSel=[null,null,null,null];if(s==='ending')S.spawnSet=0}
+function prepStep(s){if(s==='goblin'){S.goblinStart=Date.now();S.wave=0}if(s==='wof'){S.sacSeen=0}if(s==='skel'){S.skel={l:0,r:0};bones=BONE0();picked=null;moved=false}if(s==='truth')truthSel=[null,null,null,null];if(s==='ending')S.spawnSet=0;if(s==='jungle')S.larvaFound=0}
 
+function viewer(title,src,alt,w,h){modal(`<div class="row"><div class="say gold" style="flex:1">${title}</div><button class="btn dark" id="zOut" style="min-height:40px;padding:0 14px">－</button><button class="btn dark" id="zIn" style="min-height:40px;padding:0 14px">＋</button></div><div id="zv" style="position:relative;overflow:hidden;background:#fff;border-radius:4px;touch-action:none;margin:0 auto;width:100%"><img id="zimg" src="${src}" alt="${alt}" style="position:absolute;left:0;top:0;width:100%;transform-origin:0 0;image-rendering:auto;user-select:none;-webkit-user-drag:none" draggable="false"></div><div class="small">兩指捏合或點兩下放大，放大後可以用手指拖著看。</div>`,[{t:'關閉',cls:'dark'}]);zoomer(h/w)}
 /* ---------- jungle audio + radio ---------- */
 const audio={ctx:null,src:null,an:null,buf:null,on:false,
  async build(){const sr=44100,dur=8;const oc=new OfflineAudioContext(1,sr*dur,sr);
@@ -421,9 +423,9 @@ function closeRadio(silent){$('#radio').classList.remove('on');cancelAnimationFr
 $('#radioClose').onclick=()=>closeRadio();
 
 /* ---------- zoom viewer ---------- */
-function zoomer(){const v=$('#zv'),im=$('#zimg');if(!v)return;const pw=v.parentElement.clientWidth,mh=window.innerHeight*.62;const w0=Math.min(pw,mh*900/1061);v.style.width=w0+'px';v.style.height=(w0*1061/900)+'px';v.style.aspectRatio='auto';v.style.maxHeight='none';let sc=1,tx=0,ty=0;const P=new Map();let last=null,lastTap=0;
+function zoomer(R){R=R||1061/900;const v=$('#zv'),im=$('#zimg');if(!v)return;const pw=v.parentElement.clientWidth,mh=window.innerHeight*.62;const w0=Math.min(pw,mh/R);v.style.width=w0+'px';v.style.height=(w0*R)+'px';v.style.aspectRatio='auto';v.style.maxHeight='none';let sc=1,tx=0,ty=0;const P=new Map();let last=null,lastTap=0;
  const W=()=>v.clientWidth,H=()=>v.clientHeight;
- const apply=()=>{sc=Math.max(1,Math.min(5,sc));const iw=W()*sc,ih=im.offsetHeight/ (im._s||1)*sc;tx=Math.min(0,Math.max(W()-iw,tx));ty=Math.min(0,Math.max(H()-W()*1061/900*sc,ty));im.style.transform=`translate(${tx}px,${ty}px) scale(${sc})`};
+ const apply=()=>{sc=Math.max(1,Math.min(5,sc));const iw=W()*sc,ih=im.offsetHeight/ (im._s||1)*sc;tx=Math.min(0,Math.max(W()-iw,tx));ty=Math.min(0,Math.max(H()-W()*R*sc,ty));im.style.transform=`translate(${tx}px,${ty}px) scale(${sc})`};
  const zoomAt=(f,cx,cy)=>{const ns=Math.max(1,Math.min(5,sc*f));tx=cx-(cx-tx)*ns/sc;ty=cy-(cy-ty)*ns/sc;sc=ns;apply()};
  const rel=e=>{const r=v.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
  v.addEventListener('pointerdown',e=>{v.setPointerCapture(e.pointerId);P.set(e.pointerId,rel(e));if(P.size===1){const now=Date.now();if(now-lastTap<300){const [x,y]=rel(e);sc>1.2?(sc=1,tx=0,ty=0,apply()):zoomAt(2.5,x,y)}lastTap=now}last=null});
