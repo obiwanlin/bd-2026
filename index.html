@@ -139,7 +139,7 @@ main.center{justify-content:center}
 const CFG = {
   guidePin: '0',                       // 嚮導密碼
   photos: [                               // 克眼 3 個拍攝點：廁所、石板步道牌、榕樹旁灌溉蓋；每點給 2 個透鏡
-    {q:'這裡牆上寫著，這是什麼廁所？', a:['通用','通用廁所','unisex','unisextoilet','無性別','無性別廁所'], test:v=>norm(v).includes('通用')},
+    {q:'牆上寫著，這裡是什麼地方？（4 個字）', a:['通用','通用廁所','unisex','unisextoilet','無性別','無性別廁所'], test:v=>norm(v).includes('通用')},
     {q:'附近的牌子說，這是什麼步道？', a:['石板','石板步道','石板路','flagstone','flagstonewalkway']},
     {q:'低頭找找，地上的藍色圓蓋子寫著幾吋？', a:['10','10吋','十','十吋','10"','10英吋']},
   ],
@@ -156,7 +156,7 @@ const CFG = {
 
 const STEPS=['intro','ready','slime','king','lens','awake','mouth','eocdead','goblin','gps','chest','truth','choose','bocdead','jungle','queen','rest','oldman','skel','head','skeldead','hell','forge','nights','wof','hard','spawn','ending'];
 const LABEL={intro:'序章',ready:'序章・等史萊姆雨',slime:'史萊姆雨',king:'史萊姆王',lens:'克眼・收集透鏡',awake:'克眼・視力表',mouth:'克眼・牙齒',eocdead:'克眼打倒・等哥布林',goblin:'哥布林入侵',gps:'GPS 導航',chest:'地下金箱・等飛眼怪',truth:'克腦・飛眼怪',choose:'克腦・選真身',bocdead:'克腦打倒・等叢林',jungle:'叢林・收音機',queen:'蜂王・字盤',rest:'休息・等地牢',oldman:'骷髏王・老人',skel:'骷髏王・兩隻手',head:'骷髏王・頭',skeldead:'骷髏王打倒・等地獄',hell:'地獄・獄石',forge:'獄火熔爐・等合成',nights:'永夜刃・等犧牲',wof:'血肉牆',hard:'困難模式',spawn:'回到出生點',ending:'重生點'};
-const TRIG=[['史萊姆雨','slime'],['哥布林入侵','goblin'],['地下金箱','chest'],['飛眼怪','truth'],['進入叢林','jungle'],['進入地牢','oldman'],['進入地獄','hell'],['合成永夜刃','nights'],['嚮導之死','wof'],['顯示電路圖','circuit'],['顯示蜂巢字盤','honey']];
+const TRIG=[['史萊姆雨','slime'],['克眼・找透鏡','lens'],['哥布林入侵','goblin'],['地下金箱','chest'],['飛眼怪','truth'],['進入叢林','jungle'],['進入地牢','oldman'],['進入地獄','hell'],['合成永夜刃','nights'],['嚮導之死','wof'],['顯示電路圖','circuit'],['顯示蜂巢字盤','honey']];
 const BG={day:'linear-gradient(180deg,#3a63c9 0%,#6f9ae8 55%,#9bc3f2 82%,#5d9a3a 82%,#4a7d2c 100%)',night:'linear-gradient(180deg,#05060f 0%,#11152b 60%,#1c2140 100%)',crimson:'linear-gradient(180deg,#14040a 0%,#2e0a16 55%,#4a1222 100%)',jungle:'linear-gradient(180deg,#0a1a10 0%,#16361c 55%,#24502a 100%)',dungeon:'repeating-linear-gradient(0deg,rgba(0,0,0,.25) 0 2px,transparent 2px 28px),repeating-linear-gradient(90deg,rgba(0,0,0,.18) 0 2px,transparent 2px 56px),linear-gradient(180deg,#0d1430,#1b2552)',hell:'linear-gradient(180deg,#1a0306 0%,#3a0a10 60%,#6a1a12 100%)',hard:'linear-gradient(180deg,#120624 0%,#2a1050 50%,#3d1a6a 100%)',dawn:'linear-gradient(180deg,#1b2a6a 0%,#6a5aa8 45%,#f0a070 85%,#ffd59a 100%)'};
 const AREA={intro:['地表','day'],ready:['地表','day'],slime:['地表','day'],king:['地表','day'],lens:['地表・夜晚','night'],awake:['地表・夜晚','night'],mouth:['地表・夜晚','night'],eocdead:['地表・夜晚','night'],goblin:['地表','day'],gps:['地表','day'],chest:['地下','night'],truth:['猩紅之地','crimson'],choose:['猩紅之地','crimson'],bocdead:['猩紅之地','crimson'],jungle:['叢林','jungle'],queen:['叢林','jungle'],rest:['叢林','jungle'],oldman:['地牢','dungeon'],skel:['地牢','dungeon'],head:['地牢','dungeon'],skeldead:['地牢','dungeon'],hell:['地獄','hell'],forge:['地獄','hell'],nights:['地獄','hell'],wof:['地獄','hell'],hard:['困難模式','hard'],spawn:['出生點','dawn'],ending:['出生點','dawn']};
 
@@ -165,6 +165,7 @@ const KEY='terraria-bday-2026';
 const FRESH=()=>({step:'intro',lenses:[],goblinStart:0,wave:0,skel:{l:0,r:0},wof:{lev:0,sw:[0,0,0,0,0,0,0]},sacSeen:0,brainsGone:[],spawnSet:0});
 let S=FRESH();
 try{const raw=localStorage.getItem(KEY); if(raw) S=Object.assign(FRESH(),JSON.parse(raw));}catch(e){}
+S.lenses=[...new Set((S.lenses||[]).filter(i=>Number.isInteger(i)&&i>=0&&i<CFG.photos.length))];
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 const idx=s=>STEPS.indexOf(s);
 const reached=s=>idx(S.step)>=idx(s);
@@ -385,7 +386,7 @@ function guideMenu(){const i=idx(S.step);
   if(g==='__back'){prepStep(STEPS[i-1]);go(STEPS[i-1]);return}
   if(g==='__next'){prepStep(STEPS[i+1]);go(STEPS[i+1]);return}
   prepStep(g);go(g)})}
-function prepStep(s){if(s==='goblin'){S.goblinStart=Date.now();S.wave=0}if(s==='wof'){S.sacSeen=0}if(s==='skel'){S.skel={l:0,r:0};bones=BONE0();picked=null;moved=false}if(s==='truth')truthSel=[null,null,null,null];if(s==='ending')S.spawnSet=0;if(s==='jungle')S.larvaFound=0}
+function prepStep(s){if(s==='lens')S.lenses=[];if(s==='goblin'){S.goblinStart=Date.now();S.wave=0}if(s==='wof'){S.sacSeen=0}if(s==='skel'){S.skel={l:0,r:0};bones=BONE0();picked=null;moved=false}if(s==='truth')truthSel=[null,null,null,null];if(s==='ending')S.spawnSet=0;if(s==='jungle')S.larvaFound=0}
 
 function viewer(title,src,alt,w,h){modal(`<div class="row"><div class="say gold" style="flex:1">${title}</div><button class="btn dark" id="zOut" style="min-height:40px;padding:0 14px">－</button><button class="btn dark" id="zIn" style="min-height:40px;padding:0 14px">＋</button></div><div id="zv" style="position:relative;overflow:hidden;background:#fff;border-radius:4px;touch-action:none;margin:0 auto;width:100%"><img id="zimg" src="${src}" alt="${alt}" style="position:absolute;left:0;top:0;width:100%;transform-origin:0 0;image-rendering:auto;user-select:none;-webkit-user-drag:none" draggable="false"></div><div class="small">兩指捏合或點兩下放大，放大後可以用手指拖著看。</div>`,[{t:'關閉',cls:'dark'}]);zoomer(h/w)}
 /* ---------- jungle audio + radio ---------- */
